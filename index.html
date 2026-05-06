@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ex-WATCH-it | Ultimate UX Prototype</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0d0e12;
+            --card-bg: #16171d;
+            --text-primary: #d5d7dd;
+            --text-dim: #6c6f75;
+            --accent-white: #ffffff;
+            --border-color: #24262e;
+        }
+
+        body {
+            background-color: #050505;
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        /* Рамка iPhone 16 Pro */
+        .iphone-frame {
+            width: 390px;
+            height: 844px;
+            background: #1f2128;
+            border-radius: 55px;
+            padding: 12px;
+            position: relative;
+            box-shadow: 0 50px 100px rgba(0,0,0,0.8), inset 0 0 2px rgba(255,255,255,0.1);
+        }
+
+        .iphone-screen {
+            width: 100%;
+            height: 100%;
+            background: var(--bg-color);
+            border-radius: 43px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .dynamic-island {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 35px;
+            background: #000;
+            border-radius: 20px;
+            z-index: 1000;
+        }
+
+        /* Управление экранами и плавные переходы */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 70px 28px 90px;
+            display: none;
+            flex-direction: column;
+            opacity: 0;
+            transform: translateX(20px);
+            transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .screen.active {
+            display: flex;
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        /* Анимация мониторинга */
+        .monitor-pulse {
+            width: 200px;
+            height: 200px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            animation: pulseInAndOut 4s infinite ease-in-out;
+        }
+
+        .monitor-pulse::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 50%;
+            animation: radar 3s infinite linear;
+        }
+
+        @keyframes pulseInAndOut {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0px rgba(255,255,255,0); }
+            50% { transform: scale(1.15); box-shadow: 0 0 40px rgba(255,255,255,0.07); border-color: rgba(255, 255, 255, 0.2); }
+        }
+
+        @keyframes radar {
+            from { transform: scale(1); opacity: 0.8; }
+            to { transform: scale(1.8); opacity: 0; }
+        }
+
+        /* AI Сканер */
+        .ai-scanner {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: #fff;
+            box-shadow: 0 0 20px #fff;
+            top: 10%;
+            animation: scanMove 2.5s infinite ease-in-out;
+            z-index: 10;
+        }
+        @keyframes scanMove {
+            0%, 100% { top: 10%; }
+            50% { top: 90%; }
+        }
+
+        /* Навигация */
+        .nav-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 85px;
+            background: rgba(13, 14, 18, 0.9);
+            backdrop-filter: blur(25px);
+            border-top: 1px solid var(--border-color);
+            display: none;
+            justify-content: space-around;
+            align-items: center;
+            padding-bottom: 20px;
+            z-index: 500;
+        }
+        .nav-bar.visible { display: flex; }
+        .nav-item { font-size: 10px; color: var(--text-dim); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .nav-item.active { color: white; }
+
+        /* Элементы интерфейса */
+        .btn-primary {
+            background: var(--accent-white);
+            color: black;
+            padding: 18px;
+            border-radius: 18px;
+            text-align: center;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: auto;
+            transition: transform 0.2s;
+            flex-shrink: 0;
+        }
+        .btn-primary:active { transform: scale(0.97); }
+
+        .btn-ghost {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 14px;
+            border-radius: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .btn-ghost:hover { border-color: var(--text-primary); background: rgba(255,255,255,0.03); }
+
+        .platform-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            overflow-y: auto;
+            max-height: 400px;
+            padding-bottom: 20px;
+        }
+
+        .platform-item {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 14px;
+            text-align: center;
+            font-size: 10px;
+            cursor: pointer;
+            filter: grayscale(1);
+            opacity: 0.4;
+            transition: 0.3s;
+        }
+        .platform-item.selected { filter: grayscale(0); opacity: 1; border-color: white; background: #1d1e24; }
+
+        .rating-btn {
+            width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border-color);
+            display: flex; align-items: center; justify-content: center; font-size: 10px; cursor: pointer;
+        }
+        .rating-btn.active { background: white; color: black; border-color: white; }
+
+        /* Календарь */
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+        .cal-day { aspect-ratio: 1; background: #1a1b21; border-radius: 6px; font-size: 9px; display: flex; align-items: center; justify-content: center; }
+        .cal-day.filled { background: white; color: black; font-weight: bold; box-shadow: 0 0 10px rgba(255,255,255,0.2); }
+        .cal-day.today { border: 1px solid white; }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="iphone-frame">
+        <div class="dynamic-island"></div>
+        <div class="iphone-screen">
+            
+            <!-- 1. SPLASH SCREEN -->
+            <div id="screen-splash" class="screen active justify-center items-center">
+                <div class="animate-pulse text-center">
+                    <div class="logo mb-2">
+                        <span class="ex">ex-</span><span class="watch">WATCH</span><span class="it">-it</span>
+                    </div>
+                    <p class="text-[9px] uppercase tracking-[0.6em] text-dim opacity-50">Deep Focus AI</p>
+                </div>
+            </div>
+
+            <!-- ONBOARDING SCREENS (WITH SMOOTH TRANSITIONS) -->
+            <div id="screen-onb1" class="screen">
+                <div class="flex gap-2 mb-10"><div class="w-12 h-1 bg-white rounded"></div><div class="w-3 h-1 bg-neutral-800 rounded"></div><div class="w-3 h-1 bg-neutral-800 rounded"></div></div>
+                <h1 class="text-5xl font-bold mb-6 leading-tight">Escape <br><span class="italic font-light text-dim text-4xl">the loop.</span></h1>
+                <p class="text-dim text-lg leading-relaxed mb-10">Streaming apps are engineered to keep you hooked. We give you the power to say "no" when it matters.</p>
+                <div class="btn-primary" onclick="showScreen('screen-onb2')">Next</div>
+            </div>
+
+            <div id="screen-onb2" class="screen">
+                <div class="flex gap-2 mb-10"><div class="w-3 h-1 bg-neutral-800 rounded"></div><div class="w-12 h-1 bg-white rounded"></div><div class="w-3 h-1 bg-neutral-800 rounded"></div></div>
+                <h1 class="text-5xl font-bold mb-6 leading-tight">Positive <br><span class="italic font-light text-dim text-4xl">friction.</span></h1>
+                <p class="text-dim text-lg leading-relaxed mb-10">We place gentle, mindful tasks between episodes to wake up your conscious mind and reset your focus.</p>
+                <div class="btn-primary" onclick="showScreen('screen-onb3')">Continue</div>
+            </div>
+
+            <div id="screen-onb3" class="screen">
+                <div class="flex gap-2 mb-10"><div class="w-3 h-1 bg-neutral-800 rounded"></div><div class="w-3 h-1 bg-neutral-800 rounded"></div><div class="w-12 h-1 bg-white rounded"></div></div>
+                <h1 class="text-5xl font-bold mb-6 leading-tight">Multi-device <br><span class="italic font-light text-dim text-4xl">control.</span></h1>
+                <p class="text-dim text-lg leading-relaxed mb-10">One hub to manage your TV, Laptop, and Smartphone. Your focus, synchronized across your entire life.</p>
+                <div class="btn-primary" onclick="showScreen('screen-setup')">Get Started</div>
+            </div>
+
+            <!-- SETUP & PLATFORMS -->
+            <div id="screen-setup" class="screen">
+                <h2 class="text-3xl font-bold mb-4">Identify.</h2>
+                <p class="text-sm text-dim mb-8">We link your accounts to track focus patterns, not your private content.</p>
+                <div class="space-y-4">
+                    <input type="text" id="user-name" class="w-full bg-[#16171d] border border-[#24262e] rounded-2xl p-5 text-white outline-none" placeholder="Full Name (e.g., Anastasia)">
+                    <input type="email" class="w-full bg-[#16171d] border border-[#24262e] rounded-2xl p-5 text-white outline-none" placeholder="Primary Streaming Email">
+                </div>
+                <div class="btn-primary" onclick="handleSetup()">Link My Identity</div>
+            </div>
+
+            <div id="screen-platforms" class="screen">
+                <h2 class="text-2xl font-bold mb-2">Connect Feed</h2>
+                <p class="text-xs text-dim mb-6">Select services for ex-WATCH-it to monitor (Main 10).</p>
+                <div class="platform-grid no-scrollbar">
+                    <!-- Top 10 Platform List -->
+                    <div class="platform-item" onclick="this.classList.toggle('selected')">Netflix</div>
+                    <div class="platform-item" onclick="this.classList.toggle('selected')">YouTube</div>
+                    <div class="platform-item" onclick="this.classList.toggle('selected')">Disney+</div>
+                    <div class="platform-item" onclick="this.classList.toggle('selected')">Prime Video</div>
+                    <div class="platform-item" onclick="this.classList.toggle('selected')">VK Video</div>
+                    <div class="platform-item" onclick="this.classList.toggle('selected')">Apple TV+</div>
+                    <div class="platform-item" onclick="this.classList.toggle('selected')">Twitch</div>
+                    <div class="platform-item" onclick="this.classList.toggle('selected')">HBO Max</div>
+                    <div class="platform-item" onclick="this.classList.toggle('selected')">Hulu</div>
+                    <div class="platform-item" onclick="this.classList.toggle('selected')">Paramount+</div>
+                </div>
+                <div class="btn-primary" onclick="showDashboard()">Save Ecosystem</div>
+            </div>
+
+            <!-- DASHBOARD -->
+            <div id="screen-dashboard" class="screen">
+                <div class="flex justify-between items-center mb-10">
+                    <div class="logo"><span class="ex">ex-</span><span class="watch">WATCH</span><span class="it">-it</span></div>
+                    <div class="w-10 h-10 rounded-full border border-neutral-800 overflow-hidden" onclick="showScreen('screen-profile')">
+                        <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&q=80&w=256" class="w-full h-full object-cover">
+                    </div>
+                </div>
+                <p class="text-xs text-dim uppercase mb-1">Reality Guardian: Active</p>
+                <h1 class="text-4xl font-bold text-white mb-10 capitalize" id="display-name">Anastasia</h1>
+                
+                <div class="bg-neutral-900 p-8 rounded-[30px] border border-neutral-800 mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <p class="text-[10px] text-dim uppercase">Saved Today</p>
+                        <span class="text-[10px] bg-white text-black px-2 py-0.5 rounded-full font-bold">PRO</span>
+                    </div>
+                    <p class="text-3xl font-bold">1h 45m</p>
+                    <div class="w-full h-1 bg-neutral-800 mt-6 rounded-full overflow-hidden"><div class="w-3/4 h-full bg-white shadow-[0_0_8px_white]"></div></div>
+                </div>
+                <div class="btn-primary" onclick="showScreen('screen-active')">Launch Session</div>
+            </div>
+
+            <!-- ACTIVE SESSION (ANIMATED MONITORING) -->
+            <div id="screen-active" class="screen justify-center items-center">
+                <div class="monitor-pulse">
+                    <div class="text-[10px] uppercase tracking-widest text-dim font-bold">Monitoring</div>
+                </div>
+                <h2 class="text-xl font-light mt-16 text-center">Ecosystem Protected</h2>
+                <p class="text-xs text-dim mt-4 text-center px-6">Your attention is being guarded across all synchronized devices.</p>
+                <div class="mt-auto w-full">
+                    <div class="btn-ghost w-full" onclick="triggerBlock()">Simulate Interruption</div>
+                </div>
+
+                <!-- TV BLOCK OVERLAY -->
+                <div id="tv-overlay" class="absolute inset-0 bg-black/95 backdrop-blur-3xl hidden flex-col justify-center items-center p-12 text-center z-[2000]">
+                    <h1 class="text-3xl font-bold mb-6">ECO-PAUSE</h1>
+                    <p class="text-sm text-dim leading-relaxed mb-12">The stream on your TV has been paused. Solve tasks on your phone to restore access.</p>
+                    <div class="btn-primary w-full" onclick="showScreen('screen-barrier')">Open Mobile Tasks</div>
+                </div>
+            </div>
+
+            <!-- BARRIER & EXTENDED TASKS -->
+            <div id="screen-barrier" class="screen bg-black justify-center">
+                <h1 class="text-4xl font-bold mb-4">WAKE UP.</h1>
+                <p class="text-dim text-sm mb-12">Choose a path to reality. Break the trance.</p>
+                <div class="flex flex-col gap-2.5 no-scrollbar overflow-y-auto pr-1">
+                    <div class="btn-ghost !text-[11px] !py-3.5" onclick="showScreen('screen-task-photo')">1. Visual Scan: Reality Check</div>
+                    <div class="btn-ghost !text-[11px] !py-3.5" onclick="showScreen('screen-task-rating')">2. Cognitive: Fatigue Scale</div>
+                    <div class="btn-ghost !text-[11px] !py-3.5" onclick="showScreen('screen-task-breath')">3. Nerve Reset: Guided Breath</div>
+                    <div class="btn-ghost !text-[11px] !py-3.5" onclick="showScreen('screen-task-write')">4. Reflection: Intentions</div>
+                    <div class="btn-ghost !text-[11px] !py-3.5" onclick="showScreen('screen-task-shake')">5. Kinetic Burst: Shake to Wake</div>
+                    <div class="btn-ghost !text-[11px] !py-3.5" onclick="showScreen('screen-task-walk')">6. Physical: 30s Focus Walk</div>
+                </div>
+            </div>
+
+            <!-- TASK SCREENS -->
+            <div id="screen-task-photo" class="screen">
+                <h2 class="text-2xl font-bold mb-2 text-white">Object Scan</h2>
+                <p class="text-sm text-dim mb-8">Snap a <span class="text-white underline">blue</span> item in your room.</p>
+                <div class="flex-1 bg-neutral-900 border border-neutral-800 rounded-3xl relative overflow-hidden flex items-center justify-center">
+                    <div class="ai-scanner"></div>
+                    <div class="w-48 h-48 border border-white/10"></div>
+                    <div class="absolute bottom-8 w-16 h-16 border-2 border-white rounded-full flex items-center justify-center" onclick="showScreen('screen-ai-confirm')"><div class="w-12 h-12 bg-white/20 rounded-full"></div></div>
+                </div>
+            </div>
+
+            <div id="screen-ai-confirm" class="screen justify-center items-center text-center">
+                <div class="w-20 h-20 border-2 border-white/20 rounded-full flex items-center justify-center mb-8"><div class="w-10 h-10 border-2 border-white rounded-full animate-ping"></div></div>
+                <h2 class="text-2xl font-bold">AI Analysis...</h2>
+                <p class="text-xs text-dim mt-4">Verifying color data and environmental presence.</p>
+            </div>
+
+            <div id="screen-task-rating" class="screen">
+                <h2 class="text-2xl font-bold mb-2">Fatigue Scale</h2>
+                <p class="text-sm text-dim mb-10">How heavy is your brain right now? (1-10)</p>
+                <div class="grid grid-cols-5 gap-3 mb-12">
+                    <div class="rating-btn" onclick="rate(this)">1</div><div class="rating-btn" onclick="rate(this)">2</div><div class="rating-btn" onclick="rate(this)">3</div><div class="rating-btn" onclick="rate(this)">4</div><div class="rating-btn" onclick="rate(this)">5</div>
+                    <div class="rating-btn" onclick="rate(this)">6</div><div class="rating-btn" onclick="rate(this)">7</div><div class="rating-btn" onclick="rate(this)">8</div><div class="rating-btn" onclick="rate(this)">9</div><div class="rating-btn" onclick="rate(this)">10</div>
+                </div>
+                <div class="btn-primary" onclick="showScreen('screen-choice')">Submit Check</div>
+            </div>
+
+            <div id="screen-task-breath" class="screen justify-center"><div class="monitor-pulse mx-auto mb-10" style="animation-duration: 6s;"></div><p class="text-center text-dim mb-10">Sync your breath with the circle</p><div class="btn-primary" onclick="showScreen('screen-choice')">Done</div></div>
+
+            <div id="screen-task-write" class="screen">
+                <h2 class="text-2xl font-bold mb-2">Intentions</h2>
+                <p class="text-sm text-dim mb-8">What is one thing you will do right after this?</p>
+                <input type="text" class="w-full bg-[#16171d] border-b border-[#24262e] p-4 text-white outline-none mb-10" placeholder="Type here...">
+                <div class="btn-primary" onclick="showScreen('screen-choice')">Confirm</div>
+            </div>
+
+            <div id="screen-task-shake" class="screen justify-center items-center"><div class="w-24 h-24 border-2 border-dashed border-white/20 rounded-full animate-bounce flex items-center justify-center text-[10px] font-bold">SHAKE IT</div><p class="text-dim mt-10">3 Seconds of Motion</p><div class="btn-primary w-full" onclick="showScreen('screen-choice')">Reset Complete</div></div>
+
+            <div id="screen-task-walk" class="screen justify-center items-center">
+                <h2 class="text-2xl font-bold mb-10">Focus Walk</h2>
+                <div class="text-5xl font-light mb-10 animate-pulse">00:30</div>
+                <p class="text-sm text-dim text-center px-10">Stand up and walk away from all screens for 30 seconds.</p>
+                <div class="btn-primary w-full" onclick="showScreen('screen-choice')">I'm Back</div>
+            </div>
+
+            <!-- CHOICE & SUCCESS -->
+            <div id="screen-choice" class="screen justify-center text-center">
+                <h2 class="text-4xl font-bold italic mb-6">Reality or Loop?</h2>
+                <p class="text-dim leading-relaxed mb-12">You've watched for <span class="text-white font-bold">2h 40m</span>. Real life is waiting outside the screen.</p>
+                <div class="flex flex-col gap-4">
+                    <div class="btn-primary" onclick="showScreen('screen-summary')">Reclaim My Night</div>
+                    <p class="text-xs text-dim underline py-4" onclick="showScreen('screen-active')">I choose to go back</p>
+                </div>
+            </div>
+
+            <div id="screen-summary" class="screen">
+                <h1 class="text-5xl font-bold mb-8">Victory.</h1>
+                <div class="bg-neutral-900 p-8 rounded-[40px] mb-8 text-center"><p class="text-[10px] text-dim uppercase tracking-widest mb-2">Saved</p><p class="text-4xl font-bold">1h 45m</p></div>
+                <div class="bg-[#1a1b21] p-5 rounded-3xl border border-neutral-800 flex justify-between items-center mb-8">
+                    <p class="text-xs">Mindful Score</p>
+                    <p class="text-xs font-bold text-white">+24 pts</p>
+                </div>
+                <div class="btn-primary" onclick="showScreen('screen-history')">View Journey</div>
+            </div>
+
+            <!-- EXTENDED HISTORY / CALENDAR -->
+            <div id="screen-history" class="screen">
+                <h2 class="text-2xl font-bold mb-6">Your Journey</h2>
+                <div class="cal-grid mb-8">
+                    <!-- Complete Month Grid -->
+                    <div class="cal-day">1</div><div class="cal-day filled">2</div><div class="cal-day filled">3</div><div class="cal-day filled">4</div><div class="cal-day">5</div><div class="cal-day filled">6</div><div class="cal-day">7</div>
+                    <div class="cal-day filled">8</div><div class="cal-day filled">9</div><div class="cal-day filled">10</div><div class="cal-day">11</div><div class="cal-day filled">12</div><div class="cal-day filled">13</div><div class="cal-day filled">14</div>
+                    <div class="cal-day filled">15</div><div class="cal-day">16</div><div class="cal-day filled">17</div><div class="cal-day filled">18</div><div class="cal-day">19</div><div class="cal-day filled">20</div><div class="cal-day filled">21</div>
+                    <div class="cal-day filled">22</div><div class="cal-day filled">23</div><div class="cal-day filled">24</div><div class="cal-day today">25</div><div class="cal-day">26</div><div class="cal-day">27</div><div class="cal-day">28</div>
+                </div>
+                <div class="space-y-3 overflow-y-auto no-scrollbar">
+                    <div class="p-4 bg-neutral-900 rounded-2xl flex justify-between">
+                        <span class="text-xs">Current Streak</span><span class="text-xs font-bold">12 Days</span>
+                    </div>
+                    <div class="p-4 bg-neutral-900 rounded-2xl flex justify-between">
+                        <span class="text-xs">Total Saved</span><span class="text-xs font-bold">42.5 hrs</span>
+                    </div>
+                    <div class="p-4 bg-neutral-900 rounded-2xl flex justify-between">
+                        <span class="text-xs">Focus Rank</span><span class="text-xs font-bold text-white">Guardian</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- EXPANDED PROFILE -->
+            <div id="screen-profile" class="screen items-center text-center">
+                <div class="w-32 h-32 rounded-full border-2 border-neutral-800 overflow-hidden mb-6 mt-4 p-1 shadow-[0_0_20px_rgba(255,255,255,0.05)]">
+                    <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&q=80&w=256" class="w-full h-full object-cover rounded-full">
+                </div>
+                <h2 class="text-3xl font-bold mb-1 capitalize" id="profile-name">Anastasia</h2>
+                <p class="text-xs text-dim mb-8">Focus Architect | Tashkent</p>
+                
+                <div class="w-full space-y-3.5 text-left overflow-y-auto no-scrollbar pb-10">
+                    <div class="p-5 bg-neutral-900 rounded-3xl flex justify-between items-center">
+                        <div>
+                            <p class="text-[10px] text-dim uppercase">Subscription</p>
+                            <p class="text-sm font-bold">ex-WATCH-it Premium</p>
+                        </div>
+                        <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-black font-bold">★</div>
+                    </div>
+                    <div class="p-5 bg-neutral-900 rounded-3xl flex justify-between items-center">
+                        <span class="text-sm">Ecosystem Sync</span>
+                        <div class="w-9 h-4 bg-white rounded-full flex items-center px-1"><div class="w-2.5 h-2.5 bg-black rounded-full ml-auto"></div></div>
+                    </div>
+                    <div class="p-5 bg-neutral-900 rounded-3xl">
+                        <p class="text-[10px] text-dim uppercase mb-2">Focus Level</p>
+                        <div class="flex gap-1">
+                            <div class="h-1 flex-1 bg-white"></div><div class="h-1 flex-1 bg-white"></div><div class="h-1 flex-1 bg-white"></div><div class="h-1 flex-1 bg-neutral-800"></div><div class="h-1 flex-1 bg-neutral-800"></div>
+                        </div>
+                    </div>
+                    <div class="p-5 bg-neutral-900 rounded-3xl flex justify-between items-center" onclick="showScreen('screen-splash')">
+                        <span class="text-sm text-red-500 font-medium">Log Out</span>
+                        <span class="text-[10px] text-neutral-700">v1.2.4</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NAV BAR -->
+            <div id="app-nav" class="nav-bar">
+                <div class="nav-item active" onclick="showDashboard()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                    <span>Home</span>
+                </div>
+                <div class="nav-item" onclick="showScreen('screen-history')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    <span>History</span>
+                </div>
+                <div class="nav-item" onclick="showScreen('screen-profile')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span>Profile</span>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Функция переключения экранов с поддержкой навигации и ИИ логики
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            const target = document.getElementById(screenId);
+            if(target) target.classList.add('active');
+            
+            // Настройка видимости навигации
+            const nav = document.getElementById('app-nav');
+            const noNav = ['screen-splash', 'screen-onb1', 'screen-onb2', 'screen-onb3', 'screen-setup', 'screen-platforms', 'screen-barrier', 'screen-task-photo', 'screen-ai-confirm', 'screen-task-rating', 'screen-task-breath', 'screen-task-write', 'screen-task-shake', 'screen-task-walk', 'screen-choice'];
+            if(noNav.includes(screenId)) nav.classList.remove('visible');
+            else nav.classList.add('visible');
+
+            // Имитация задержки ИИ
+            if(screenId === 'screen-ai-confirm') {
+                setTimeout(() => showScreen('screen-choice'), 3000);
+            }
+            
+            // Скрытие оверлея ТВ при переходах
+            document.getElementById('tv-overlay').classList.add('hidden');
+        }
+
+        // Обработка ввода имени
+        function handleSetup() {
+            const name = document.getElementById('user-name').value || "Anastasia";
+            document.getElementById('display-name').innerText = name;
+            document.getElementById('profile-name').innerText = name;
+            showScreen('screen-platforms');
+        }
+
+        // Возврат на дашборд
+        function showDashboard() {
+            showScreen('screen-dashboard');
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            document.querySelector('.nav-item').classList.add('active');
+        }
+
+        // Вызов блокировки ТВ
+        function triggerBlock() {
+            document.getElementById('tv-overlay').classList.remove('hidden');
+        }
+
+        // Шкала рейтинга
+        function rate(el) {
+            document.querySelectorAll('.rating-btn').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        // Старт со Splash экрана
+        setTimeout(() => {
+            if(document.getElementById('screen-splash').classList.contains('active')) {
+                showScreen('screen-onb1');
+            }
+        }, 3000);
+    </script>
+</body>
+</html>
